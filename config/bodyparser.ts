@@ -41,7 +41,7 @@ const bodyParserConfig = defineConfig({
      * operating system
      */
     autoProcess: true,
-    // Recognisable name: the controller deletes the original once processed
+    // Recognisable name: uploads_middleware deletes the original after the request
     tmpFileName: () => `sofubo-upload-${randomUUID()}`,
     convertEmptyStringsToNull: true,
     processManually: [],

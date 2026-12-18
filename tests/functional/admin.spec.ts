@@ -17,6 +17,12 @@ function jpeg(width: number, height: number) {
     .toBuffer()
 }
 
+/** Uploads currently sitting in the temp folder. */
+async function leftovers() {
+  const names = await readdir(tmpdir())
+  return names.filter((name) => name.startsWith('sofubo-upload-'))
+}
+
 test.group('Admin', (group) => {
   group.each.setup(() => rm(env.get('PHOTOS_DIR')!, { recursive: true, force: true }))
 
@@ -91,10 +97,6 @@ test.group('Admin', (group) => {
   })
 
   test('deletes the uploaded original from the temp folder', async ({ client, assert }) => {
-    const leftovers = async () => {
-      const names = await readdir(tmpdir())
-      return names.filter((name) => name.startsWith('sofubo-upload-'))
-    }
     const before = await leftovers()
 
     await client
@@ -158,6 +160,39 @@ test.group('Admin', (group) => {
       .redirects(0)
     assertRedirect(response, '/admin/login')
     assert.isNull(await photoStore.latest())
+  })
+
+  test('keeps no file from an upload without session', async ({ client, assert }) => {
+    const before = await leftovers()
+    const response = await client
+      .post('/admin/photos')
+      .withCsrfToken()
+      .file('photo', await jpeg(100, 100), { filename: 'a.jpg' })
+      .redirects(0)
+    assertRedirect(response, '/admin/login')
+    assert.deepEqual(await leftovers(), before)
+  })
+
+  test('keeps no file from an upload with a stale CSRF token', async ({ client, assert }) => {
+    const before = await leftovers()
+    await client
+      .post('/admin/photos')
+      .withSession({ admin: true })
+      .file('photo', await jpeg(100, 100), { filename: 'a.jpg' })
+      .redirects(0)
+    assert.isNull(await photoStore.latest())
+    assert.deepEqual(await leftovers(), before)
+  })
+
+  test('keeps no file sent to the login form', async ({ client, assert }) => {
+    const before = await leftovers()
+    const response = await client
+      .post('/admin/login')
+      .withCsrfToken()
+      .file('photo', await jpeg(100, 100), { filename: 'a.jpg' })
+      .redirects(0)
+    assertRedirect(response, '/admin/login')
+    assert.deepEqual(await leftovers(), before)
   })
 
   test('refuses a login form without CSRF token', async ({ client }) => {
