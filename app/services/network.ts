@@ -18,7 +18,7 @@ export function isAllowedHost(host: string | undefined): boolean {
 
 /**
  * Browsers send `Origin` with every cross-site request: only our own pages and
- * the Android app (its web view runs on https://localhost) may send a photo.
+ * the Android app (its web view runs on http://localhost) may send a photo.
  */
 export function isAllowedOrigin(origin: string | undefined, host: string | undefined): boolean {
   if (origin === undefined) return true

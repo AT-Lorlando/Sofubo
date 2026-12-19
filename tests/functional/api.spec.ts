@@ -5,7 +5,7 @@ import { photoStore } from '#services/photo_store'
 import env from '#start/env'
 import { jpeg, leftovers } from '#tests/helpers'
 
-const APP_ORIGIN = 'https://localhost'
+const APP_ORIGIN = 'http://localhost'
 
 test.group('App API', (group) => {
   group.each.setup(() => rm(env.get('PHOTOS_DIR')!, { recursive: true, force: true }))

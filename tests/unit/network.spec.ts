@@ -27,7 +27,7 @@ test.group('isAllowedOrigin', () => {
   })
 
   test('accepts {$self}')
-    .with(['http://10.0.0.101:11200', 'https://localhost', 'http://localhost:3000'])
+    .with(['http://10.0.0.101:11200', 'http://localhost', 'http://localhost:3000'])
     .run(({ assert }, origin) => {
       assert.isTrue(isAllowedOrigin(origin, host))
     })
