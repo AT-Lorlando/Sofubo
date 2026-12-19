@@ -24,7 +24,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    */
   async handle(error: unknown, ctx: HttpContext) {
     // Tablet pages: retry by themselves instead of staying on the error page
-    if (!ctx.request.url().startsWith('/admin')) {
+    if (!/^\/(admin|api)\b/.test(ctx.request.url())) {
       ctx.response.header('Refresh', String(RETRY_SECONDS))
     }
     return super.handle(error, ctx)

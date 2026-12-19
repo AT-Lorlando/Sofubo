@@ -44,6 +44,7 @@ export default defineConfig({
       environment: ['repl', 'test'],
     },
     () => import('@adonisjs/core/providers/edge_provider'),
+    () => import('@adonisjs/cors/cors_provider'),
   ],
 
   /*
