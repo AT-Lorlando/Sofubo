@@ -1,63 +1,94 @@
 # Sofubo
 
-Un « BeReal » à sens unique pour les grands-parents : une photo envoyée depuis
-la page admin s'affiche en permanence, avec sa date et son heure, sur une
-tablette verrouillée sous Fully Kiosk Browser.
+Un « BeReal » à sens unique pour les grands-parents : une photo envoyée depuis un
+téléphone Android s'affiche en permanence, avec sa date et son heure, sur une vieille
+tablette sous WallPanel.
 
 - `/` : la page de la tablette. HTML minimal, sans JavaScript, rechargée toutes les 5 minutes.
-- `/admin` : connexion par mot de passe, envoi d'une photo, aperçu de ce qu'affiche la tablette.
+- `mobile/` : l'app Android qui envoie les photos (prendre, choisir, ou Partager → Sofubo).
+- `/admin` : la même chose depuis un navigateur, en secours.
+- `/api/photo`, `/api/photos` : lecture de la dernière photo et envoi, pour l'app.
 
-Stack : AdonisJS 6, vues Edge, sharp. Pas de base de données : les photos sont
-stockées sur disque, redimensionnées à 1280 px et débarrassées de leurs métadonnées.
+Stack : AdonisJS 6, vues Edge, sharp ; Nuxt 4, kaji-ui et Capacitor 7 pour l'app. Pas de base
+de données : les photos sont stockées sur disque, redimensionnées à 1280 px et débarrassées de
+leurs métadonnées.
+
+## Accès
+
+**Il n'y a ni mot de passe ni token : être sur le réseau local ou le VPN suffit pour voir et
+envoyer des photos. Ne jamais exposer ce service sur Internet.**
+
+L'app ne répond qu'à une adresse IP, à `localhost` ou à un nom en `.home.arpa`, et refuse les
+envois déclenchés par un autre site web. Tout passe en HTTP simple.
 
 ## Développement
 
 ```bash
 pnpm install
-cp .env.example .env          # puis renseigner DISPLAY_TOKEN et ADMIN_PASSWORD
+cp .env.example .env
 node ace generate:key         # APP_KEY
-pnpm dev                      # http://localhost:3333/?token=<DISPLAY_TOKEN>
+pnpm dev                      # http://localhost:3333
 pnpm test                     # tests Japa (unit + functional)
 pnpm lint && pnpm typecheck
 ```
 
-## Déploiement (Koya + PM2)
+L'app, dans `mobile/` (projet pnpm séparé, Node 24). kaji-ui et kaji-app-update sont privés :
+il faut un accès GitHub à ces dépôts, ou `KAJI_UI_PATH` vers une copie locale de kaji-ui.
+
+```bash
+cd mobile
+GIGET_AUTH="$(gh auth token)" pnpm install
+NUXT_PUBLIC_API_BASE=http://localhost:3333 pnpm dev      # http://localhost:3000
+pnpm test && pnpm lint && pnpm typecheck
+```
+
+## Déploiement du serveur (Koya + PM2)
 
 Build : `pnpm install && pnpm build`, puis `pm2 start ecosystem.config.cjs --only sofubo-backend`
 lancé depuis la racine du repo (le dossier photos est résolu depuis le répertoire courant).
 
-Variables à déclarer dans Koya (aucune n'est dans le repo) :
-
 | Variable | Valeur |
 |---|---|
 | `NODE_ENV` | `production` |
-| `HOST`, `PORT` | adresse d'écoute |
+| `HOST`, `PORT` | adresse d'écoute (`0.0.0.0` pour le LAN et le VPN) |
 | `APP_KEY` | `node ace generate:key --show` |
 | `LOG_LEVEL` | `info` |
-| `SESSION_DRIVER` | `cookie` |
-| `DISPLAY_TOKEN` | secret long et aléatoire (`openssl rand -hex 24`) |
-| `ADMIN_PASSWORD` | mot de passe de la page admin |
-| `COOKIE_SECURE` | `false` si l'app est servie en HTTP simple (VPN) ; `true` par défaut en prod |
 | `PHOTOS_DIR` | optionnel, `storage/photos` par défaut |
 
-**nginx** : les photos de téléphone dépassent largement la limite par défaut (1 Mo).
-Ajouter `client_max_body_size 25m;` sur la route du service, sinon l'envoi échoue
-avant d'atteindre l'app.
+**nginx** (seulement si un nom de domaine local est utilisé) : ajouter
+`client_max_body_size 25m;` sur la route, sinon les photos de téléphone sont refusées.
 
 Logs : JSON sur stdout (`app: "sofubo"`, `service: "backend"`), selon la convention du homelab.
 
 **À sauvegarder** : `storage/photos/` (ou `PHOTOS_DIR`). Le dossier est hors git et
 ni le déploiement ni le build n'y touchent.
 
-## Tablette (Fully Kiosk Browser)
+## Publication de l'app Android
 
-- **Start URL** : `http://<hôte>/?token=<DISPLAY_TOKEN>`. Changer le token dans Koya
-  impose de mettre à jour cette URL.
-- **Obligatoire** : un rechargement périodique de la Start URL (*Auto Reload on Idle*, par
-  exemple toutes les 10 minutes). Les pages servies par l'app se rechargent seules (la photo
-  toutes les 5 minutes, les erreurs au bout de 60 s), mais une page d'erreur nginx (502
-  pendant un redémarrage) ne se recharge pas d'elle-même.
-- Conseillé : écran toujours allumé (*Keep Screen On*), *Reload on Network Reconnect*,
-  pas d'économiseur d'écran.
-- Un vieil Android peut refuser les certificats HTTPS récents : à travers le VPN,
-  du HTTP simple (avec `COOKIE_SECURE=false`) convient.
+Étapes Koya, avec `workingDir: mobile` :
+
+```bash
+pnpm install --frozen-lockfile
+NUXT_PUBLIC_API_BASE=http://<serveur>:<port> \
+NUXT_PUBLIC_UPDATE_MANIFEST_URL=http://<koya>/api/v1/downloads/apk/sofubo/latest \
+  pnpm release:android
+```
+
+Il faut aussi `JAVA_HOME` (JDK 21), `ANDROID_HOME` et `KAJI_UI_PATH`. Les deux adresses sont
+inscrites dans l'app au build. L'APK et l'interface vont dans `KOYA_APK_DIR` et apparaissent
+sur la page Artefacts de Koya. Un APK n'est construit que si la partie native a changé ;
+sinon seule l'interface est publiée, et les téléphones la prennent sans rien installer.
+
+**Clé de signature** : à créer une fois, sous le compte qui construit, avant la première
+publication. `kaji-app-update keystore --name sofubo` l'écrit dans `~/.kaji-signing/sofubo/`.
+**À sauvegarder hors de la machine** : sans elle, plus aucune mise à jour ne s'installe par-dessus
+l'app existante.
+
+Les photos HEIC ne sont pas prises en charge : régler l'appareil photo du téléphone sur JPEG.
+
+## Tablette (WallPanel)
+
+- **Dashboard URL** : `http://<serveur>:<port>/`.
+- **Prevent Screen Sleep** activé. Lancement au démarrage conseillé.
+- La page se recharge seule, et WallPanel réessaie après une coupure réseau : rien d'autre à régler.
+- Hors du réseau local, la tablette doit être connectée au VPN en permanence.
