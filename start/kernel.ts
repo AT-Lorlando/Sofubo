@@ -22,24 +22,17 @@ server.errorHandler(() => import('#exceptions/handler'))
  * requests, even if there is no route registered for
  * the request URL.
  */
-server.use([() => import('#middleware/container_bindings_middleware')])
+server.use([
+  () => import('#middleware/container_bindings_middleware'),
+  () => import('@adonisjs/cors/cors_middleware'),
+])
 
 /**
  * The router middleware stack runs middleware on all the HTTP
  * requests with a registered route.
  */
 router.use([
-  () => import('@adonisjs/session/session_middleware'),
+  () => import('#middleware/network_guard_middleware'),
   () => import('#middleware/uploads_middleware'),
   () => import('@adonisjs/core/bodyparser_middleware'),
-  () => import('@adonisjs/shield/shield_middleware'),
 ])
-
-/**
- * Named middleware collection must be explicitly assigned to
- * the routes or the routes group.
- */
-export const middleware = router.named({
-  displayToken: () => import('#middleware/display_token_middleware'),
-  adminAuth: () => import('#middleware/admin_auth_middleware'),
-})

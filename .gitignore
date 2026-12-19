@@ -5,9 +5,13 @@ tmp
 
 # Secrets
 .env
-.env.local
-.env.production.local
-.env.development.local
+.env.*
+!.env.example
+!.env.test
+*.jks
+*.keystore
+*.p12
+keystore.properties
 
 # Frontend assets compiled code
 public/assets

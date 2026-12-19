@@ -1,0 +1,40 @@
+{
+  "name": "sofubo-mobile",
+  "type": "module",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "nuxt dev --host 0.0.0.0",
+    "generate": "node scripts/check-env.mjs && nuxt generate",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint . && bash .nuxt/kaji/ui-lint.sh app",
+    "format": "prettier --write .",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "sync": "pnpm generate && cap sync android",
+    "release:android": "pnpm generate && kaji-app-update release --name sofubo --web-dir .output/public --out \"${KOYA_APK_DIR:-.release-android}\""
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11",
+    "@capgo/capacitor-updater": "^7.54.6",
+    "@kaji/app-update": "git+ssh://git@github.com/AT-Lorlando/kaji-app-update.git#v0.1.0",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "@nuxt/eslint-config": "^1.17.0",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.0"
+  }
+}

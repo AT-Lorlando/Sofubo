@@ -3,14 +3,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 
 /**
- * Runs before the bodyparser, which writes every uploaded file to the temp
- * folder. Only the signed-in admin may send files, and an original never
- * outlives its request, whatever refuses it later (it keeps its EXIF, GPS included).
+ * Wraps the bodyparser, which writes every uploaded file to the temp folder:
+ * an original never outlives its request, whatever happens to it later (it
+ * keeps its EXIF, GPS included).
  */
 export default class UploadsMiddleware {
-  async handle({ request, session, response }: HttpContext, next: NextFn) {
+  async handle({ request }: HttpContext, next: NextFn) {
     if (!request.is(['multipart/form-data'])) return next()
-    if (session.get('admin') !== true) return response.redirect('/admin/login')
 
     try {
       return await next()

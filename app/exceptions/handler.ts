@@ -1,6 +1,8 @@
 import app from '@adonisjs/core/services/app'
 import { HttpContext, ExceptionHandler } from '@adonisjs/core/http'
-import { RETRY_SECONDS } from '#middleware/display_token_middleware'
+
+/** The kiosk must never get stuck on an error page: it retries by itself. */
+export const RETRY_SECONDS = 60
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
@@ -22,7 +24,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    */
   async handle(error: unknown, ctx: HttpContext) {
     // Tablet pages: retry by themselves instead of staying on the error page
-    if (!ctx.request.url().startsWith('/admin')) {
+    if (!/^\/(admin|api)\b/.test(ctx.request.url())) {
       ctx.response.header('Refresh', String(RETRY_SECONDS))
     }
     return super.handle(error, ctx)
