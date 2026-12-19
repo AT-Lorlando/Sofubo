@@ -1,6 +1,8 @@
 import app from '@adonisjs/core/services/app'
 import { HttpContext, ExceptionHandler } from '@adonisjs/core/http'
-import { RETRY_SECONDS } from '#middleware/display_token_middleware'
+
+/** The kiosk must never get stuck on an error page: it retries by itself. */
+export const RETRY_SECONDS = 60
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
