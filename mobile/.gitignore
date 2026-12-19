@@ -1,0 +1,24 @@
+# Nuxt
+.output
+.data
+.nuxt
+.nitro
+.cache
+
+node_modules
+*.log
+.env
+
+# Releases made by hand, outside Koya
+.release-android
+
+# Capacitor
+android/.gradle
+android/app/build
+android/build
+android/app/src/main/assets/public
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/assets/kaji-native.json
+android/capacitor-cordova-android-plugins
+android/local.properties

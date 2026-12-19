@@ -1,0 +1,6 @@
+# Standalone project: without this file pnpm would attach it to the backend's workspace.
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - esbuild
+  - unrs-resolver
+  - vue-demi
