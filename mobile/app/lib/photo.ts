@@ -7,6 +7,8 @@ const PROBLEMS: Record<string, string> = {
   missing: 'No photo reached the server. Try again.',
 }
 
+const UNREACHABLE = 'Sofubo can’t be reached. Check the home Wi-Fi or the VPN, then try again.'
+
 /** Why a photo cannot be sent, known before sending it; null when it can. */
 export function photoProblem(file: Pick<File, 'size'>): string | null {
   if (file.size > MAX_BYTES) return PROBLEMS.too_large!
@@ -21,5 +23,11 @@ export function sendProblem(error: unknown): string {
   if (known) return known
   if (statusCode === 413) return PROBLEMS.too_large!
   if (statusCode) return `Photo not sent: the server answered ${statusCode}.`
-  return 'Sofubo can’t be reached. Check the home Wi-Fi or the VPN, then try again.'
+  return UNREACHABLE
+}
+
+/** Why the latest photo is missing: `useAsyncData` wraps the real error in a 500 of its own. */
+export function loadProblem(error: { cause?: unknown }): string {
+  const { statusCode } = (error.cause ?? error) as { statusCode?: number }
+  return statusCode ? `The server answered ${statusCode}.` : UNREACHABLE
 }

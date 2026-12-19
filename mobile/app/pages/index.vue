@@ -2,7 +2,7 @@
 import { formatDateTime } from '#kaji/lib/format'
 import { apiUrl } from '~/lib/api'
 import type { Photo } from '~/lib/draft'
-import { sendProblem } from '~/lib/photo'
+import { loadProblem } from '~/lib/photo'
 
 const api = useApi()
 const toast = useToast()
@@ -53,7 +53,13 @@ async function submit() {
   const photo = await send()
   if (!photo) return
   data.value = { photo }
-  toast.success('Photo sent. The tablet shows it within 5 minutes.')
+  // Clears the error of a first load made off the VPN.
+  void refresh()
+  toast.success(
+    draft.value
+      ? 'The previous photo was sent. This one is not sent yet.'
+      : 'Photo sent. The tablet shows it within 5 minutes.'
+  )
 }
 </script>
 
@@ -93,7 +99,7 @@ async function submit() {
 
     <template v-else>
       <h1 class="sr-only">Latest photo</h1>
-      <KajiDataState :status="zone" :error="error && sendProblem(error)" @retry="refresh()">
+      <KajiDataState :status="zone" :error="error && loadProblem(error)" @retry="refresh()">
         <template #empty>
           <KajiEmptyState icon="lucide:image" title="No photo sent yet" />
         </template>

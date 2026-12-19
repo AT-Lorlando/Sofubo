@@ -56,7 +56,8 @@ lancé depuis la racine du repo (le dossier photos est résolu depuis le répert
 | `PHOTOS_DIR` | optionnel, `storage/photos` par défaut |
 
 **nginx** (seulement si un nom de domaine local est utilisé) : ajouter
-`client_max_body_size 25m;` sur la route, sinon les photos de téléphone sont refusées.
+`client_max_body_size 25m;` sur la route, sinon les photos de téléphone sont refusées, et
+transmettre l'hôte demandé (`proxy_set_header Host $host;`), sinon `/admin` refuse les envois.
 
 Logs : JSON sur stdout (`app: "sofubo"`, `service: "backend"`), selon la convention du homelab.
 

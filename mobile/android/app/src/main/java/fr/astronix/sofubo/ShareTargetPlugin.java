@@ -62,7 +62,8 @@ public class ShareTargetPlugin extends Plugin {
             photo.put("type", type == null ? "image/jpeg" : type);
             result.put("photo", photo);
             call.resolve(result);
-        } catch (IOException | SecurityException e) {
+        } catch (Exception e) {
+            // The sharing app can fail in any way; Capacitor would crash on it.
             call.reject("Shared photo unreadable", e);
         }
     }

@@ -91,6 +91,11 @@ export function createDraft(api: Api, updates?: Updates) {
       return photo
     } catch (error) {
       if (draft.value === file) problem.value = sendProblem(error)
+      else {
+        problem.value = ['The previous photo was not sent.', problem.value]
+          .filter(Boolean)
+          .join(' ')
+      }
       return null
     } finally {
       sending.value = false

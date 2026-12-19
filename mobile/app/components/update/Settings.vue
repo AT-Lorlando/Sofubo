@@ -2,6 +2,7 @@
 import { apkStatus, updateError, versionLabel } from '~/lib/update'
 
 const { state, check, installApk, applyWebNow, resetWeb } = useUpdate()
+const { draft } = useDraft()
 const confirm = useConfirm()
 const toast = useToast()
 
@@ -40,12 +41,15 @@ async function backToBuiltin() {
 
 <template>
   <section aria-label="Updates" class="flex flex-col gap-4">
+    <p v-if="draft" class="text-sm text-muted-foreground">
+      A photo is waiting. Send or cancel it before updating: Sofubo restarts.
+    </p>
     <div v-if="state.webPending" class="flex flex-col gap-2">
       <p class="text-sm">
         New interface ({{ versionLabel(state.webPending.version) }}): applied when you leave the
         app.
       </p>
-      <Button type="button" class="h-11" @click="apply()">Apply now</Button>
+      <Button type="button" class="h-11" :disabled="!!draft" @click="apply()">Apply now</Button>
     </div>
 
     <div v-if="apk" class="flex flex-col gap-2">
@@ -54,7 +58,7 @@ async function backToBuiltin() {
         v-if="!state.apk?.signerMismatch"
         type="button"
         class="h-11"
-        :disabled="!apk.installable"
+        :disabled="!apk.installable || !!draft"
         @click="installApk()"
       >
         Install the APK
@@ -75,7 +79,7 @@ async function backToBuiltin() {
     <Button type="button" variant="outline" class="h-11" :loading="state.checking" @click="look()">
       Check for updates
     </Button>
-    <Button type="button" variant="ghost" class="h-11" @click="backToBuiltin()">
+    <Button type="button" variant="ghost" class="h-11" :disabled="!!draft" @click="backToBuiltin()">
       Back to the built-in interface
     </Button>
   </section>

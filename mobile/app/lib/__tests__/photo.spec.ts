@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { photoProblem, sendProblem } from '../photo'
+import { loadProblem, photoProblem, sendProblem } from '../photo'
 
 const MB = 1024 * 1024
 
@@ -41,5 +41,18 @@ describe('sendProblem', () => {
     expect(sendProblem({ statusCode: 500, data: 'oops' })).toBe(
       'Photo not sent: the server answered 500.'
     )
+  })
+})
+
+describe('loadProblem', () => {
+  // What `useAsyncData` makes of a failed request: a 500 of its own, around the real error.
+  const wrapped = (cause: unknown) => Object.assign(new Error('x', { cause }), { statusCode: 500 })
+
+  it('points at the network when nothing answered', () => {
+    expect(loadProblem(wrapped(new TypeError('Failed to fetch')))).toContain('can’t be reached')
+  })
+
+  it('gives the status of a failed answer', () => {
+    expect(loadProblem(wrapped({ statusCode: 503 }))).toBe('The server answered 503.')
   })
 })

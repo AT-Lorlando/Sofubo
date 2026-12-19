@@ -82,6 +82,20 @@ describe('createDraft', () => {
     expect(draft.draft.value).toBe(second)
   })
 
+  it('says that the first photo failed when another one took its place', async () => {
+    const { draft, uploaded, fail } = backend()
+    draft.set(file('first.jpg'))
+    const done = draft.send()
+    await vi.waitFor(() => expect(uploaded).toHaveLength(1))
+    const second = file('second.jpg')
+    draft.set(second)
+    fail({ statusCode: 500 })
+    expect(await done).toBeNull()
+    expect(draft.draft.value).toBe(second)
+    expect(draft.problem.value).toBe('The previous photo was not sent.')
+    expect(draft.blocked.value).toBe(false)
+  })
+
   it('never sends a photo at fault, and forgets the fault with the next one', async () => {
     const { draft, api } = backend()
     draft.set(file('empty.jpg', 0))

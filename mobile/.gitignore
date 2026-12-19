@@ -22,3 +22,6 @@ android/app/src/main/assets/capacitor.plugins.json
 android/app/src/main/assets/kaji-native.json
 android/capacitor-cordova-android-plugins
 android/local.properties
+
+# Link made by `nuxt generate`
+dist

@@ -2,11 +2,12 @@
 import { apkStatus } from '~/lib/update'
 
 const { state, dismissed, installApk } = useUpdate()
+const { draft } = useDraft()
 const route = useRoute()
 
-// Settings has its own line about the APK.
+// Settings has its own line about the APK. Installing restarts the app: the photo goes first.
 const status = computed(() =>
-  dismissed.value || route.path === '/settings' ? null : apkStatus(state)
+  dismissed.value || draft.value || route.path === '/settings' ? null : apkStatus(state)
 )
 </script>
 
