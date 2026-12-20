@@ -22,7 +22,7 @@ test.group('Admin', (group) => {
   })
 
   test('shows the current photo and its date', async ({ client }) => {
-    await photoStore.save(await jpeg(40, 30), new Date('2026-11-27T13:32:00Z'))
+    await photoStore.save(await jpeg(40, 30), null, new Date('2026-11-27T13:32:00Z'))
     const response = await client.get('/admin')
     response.assertTextIncludes('vendredi 27 novembre · 14 h 32')
     response.assertTextIncludes('src="/photos/2026-11-27T13-32-00Z.jpg"')
@@ -39,6 +39,19 @@ test.group('Admin', (group) => {
     assert.exists(latest)
     const meta = await sharp(photoStore.path(latest!.name)!).metadata()
     assert.equal(meta.width, 1280)
+  })
+
+  test('takes a caption, and shows it', async ({ client, assert }) => {
+    const form = await client.get('/admin')
+    form.assertTextIncludes('name="caption"')
+    await client
+      .post('/admin/photos')
+      .file('photo', await jpeg(40, 30), { filename: 'a.jpg' })
+      .field('caption', 'Léa <3 le marché')
+      .redirects(0)
+    const response = await client.get('/admin')
+    response.assertTextIncludes('Léa &lt;3 le marché')
+    assert.notInclude(response.text(), 'Léa <3')
   })
 
   test('accepts the form of its own page', async ({ client, assert }) => {

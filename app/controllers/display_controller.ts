@@ -1,13 +1,30 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { access } from 'node:fs/promises'
+import { photoToShow } from '#services/memory'
 import { photoStore } from '#services/photo_store'
-import { formatPhotoDate } from '#services/photo_date'
+import { formatMemoryDate, formatPhotoDate } from '#services/photo_date'
+import { tabletLog } from '#services/tablet'
 
 export default class DisplayController {
-  async index({ view }: HttpContext) {
-    const photo = await photoStore.latest()
+  /** The page of the tablet: each load, from any browser, counts as a sign of life. */
+  async index({ view, logger }: HttpContext) {
+    const now = new Date()
+    const shown = photoToShow(await photoStore.list(), now)
+    const photo = shown && (await photoStore.withCaption(shown.photo))
+    try {
+      await tabletLog.seen(now)
+    } catch (err) {
+      logger.warn({ event: 'tablet.not_recorded', err }, 'visit of the tablet not recorded')
+    }
     return view.render('display', {
-      photo: photo && { url: `/photos/${photo.name}`, date: formatPhotoDate(photo.takenAt) },
+      photo: photo && {
+        url: `/photos/${photo.name}`,
+        caption: photo.caption,
+        long: (photo.caption?.length ?? 0) > 45,
+        date: shown.memory
+          ? `Souvenir · ${formatMemoryDate(photo.takenAt, now)}`
+          : formatPhotoDate(photo.takenAt),
+      },
     })
   }
 

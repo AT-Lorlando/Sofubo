@@ -1,17 +1,32 @@
 # Sofubo
 
 Un « BeReal » à sens unique pour les grands-parents : une photo envoyée depuis un
-téléphone Android s'affiche en permanence, avec sa date et son heure, sur une vieille
-tablette sous WallPanel.
+téléphone Android s'affiche en permanence, avec sa légende, sa date et son heure, sur une
+vieille tablette sous WallPanel.
 
 - `/` : la page de la tablette. HTML minimal, sans JavaScript, rechargée toutes les 5 minutes.
 - `mobile/` : l'app Android qui envoie les photos (prendre, choisir, ou Partager → Sofubo).
 - `/admin` : la même chose depuis un navigateur, en secours.
-- `/api/photo`, `/api/photos` : lecture de la dernière photo et envoi, pour l'app.
+- `/api/photo`, `/api/photos` : lecture de la dernière photo et de l'état de la tablette, et
+  envoi, pour l'app.
 
 Stack : AdonisJS 6, vues Edge, sharp ; Nuxt 4, kaji-ui et Capacitor 7 pour l'app. Pas de base
 de données : les photos sont stockées sur disque, redimensionnées à 1280 px et débarrassées de
 leurs métadonnées.
+
+## Ce qu'affiche la tablette
+
+- La dernière photo, presque tout le temps.
+- Un **souvenir** : une ancienne photo, chacune à son tour, pendant les 5 premières minutes de
+  chaque demi-heure. Une nouvelle photo reste seule pendant ses 2 premières heures.
+- La **légende**, facultative (100 caractères), en grand sous la photo.
+
+Chaque chargement de `/` compte comme un signe de vie de la tablette, **aussi depuis un autre
+navigateur**. L'app en déduit si la dernière photo est affichée, et signale une tablette absente
+depuis plus de 12 minutes.
+
+Dans le dossier photos : `<date>.jpg`, sa légende `<date>.txt` s'il y en a une, et `tablet-seen`,
+la dernière visite de la tablette. Pour retirer une photo, supprimer son `.jpg` et son `.txt`.
 
 ## Accès
 

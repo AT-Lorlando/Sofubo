@@ -22,6 +22,15 @@ export function formatPhotoDate(date: Date): string {
   return `${dayFormat.format(date)} · ${hour} h ${minute}`
 }
 
+const yearFormat = new Intl.DateTimeFormat('fr-FR', { timeZone: TIME_ZONE, year: 'numeric' })
+
+/** Day of a past photo: "samedi 12 décembre", with the year when it is not the current one. */
+export function formatMemoryDate(date: Date, now: Date = new Date()): string {
+  const year = yearFormat.format(date)
+  const day = dayFormat.format(date)
+  return year === yearFormat.format(now) ? day : `${day} ${year}`
+}
+
 const NAME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})-(\d{2})Z\.jpg$/
 
 /** File name of a photo uploaded at `date`: "2026-11-27T13-32-05Z.jpg" (UTC). */

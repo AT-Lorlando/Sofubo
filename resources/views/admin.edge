@@ -26,12 +26,16 @@ img{max-width:100%;border-radius:8px}
 @end
 <form method="POST" action="/admin/photos" enctype="multipart/form-data">
   <input type="file" name="photo" accept="image/*" aria-label="Photo" required>
+  <input type="text" name="caption" maxlength="{{ captionMax }}" placeholder="Légende (facultatif)" aria-label="Légende (facultatif)" autocomplete="off">
   <button type="submit">Envoyer la photo</button>
 </form>
 
 <h2>Sur la tablette</h2>
 @if(photo)
 <img src="{{ photo.url }}" alt="">
+@if(photo.caption)
+<p>{{ photo.caption }}</p>
+@end
 <p class="muted">{{ photo.date }}</p>
 @else
 <p class="muted">Pas encore de photo</p>
