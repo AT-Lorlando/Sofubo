@@ -8,6 +8,7 @@ export interface Photo {
   url: string
   /** ISO date. */
   takenAt: string
+  caption: string | null
 }
 
 const REACH_MS = 8_000
@@ -27,6 +28,7 @@ interface Updates {
 /** The photo taken, chosen or shared, until it is sent. */
 export function createDraft(api: Api, updates?: Updates) {
   const draft = shallowRef<File | null>(null)
+  const caption = ref('')
   const problem = ref<string | null>(null)
   /** The photo itself is at fault: sending it again would not help. */
   const blocked = ref(false)
@@ -49,6 +51,7 @@ export function createDraft(api: Api, updates?: Updates) {
   function set(file: File) {
     void hold()
     draft.value = file
+    caption.value = ''
     problem.value = photoProblem(file)
     blocked.value = problem.value !== null
   }
@@ -62,6 +65,7 @@ export function createDraft(api: Api, updates?: Updates) {
     if (sending.value) return
     release()
     draft.value = null
+    caption.value = ''
     problem.value = null
     blocked.value = false
   }
@@ -70,12 +74,15 @@ export function createDraft(api: Api, updates?: Updates) {
   async function send(): Promise<Photo | null> {
     const file = draft.value
     if (!file || sending.value || blocked.value) return null
+    // Another photo may take its place, with its own caption, before the upload starts.
+    const text = caption.value
     sending.value = true
     problem.value = null
     try {
       // Off the VPN nothing answers: find out in seconds, not at the end of the upload's delay.
       await api('/api/photo', { timeout: REACH_MS, retry: 0 })
       const body = new FormData()
+      body.append('caption', text)
       body.append('photo', file, file.name || 'photo')
       const { photo } = await api<{ photo: Photo }>('/api/photos', {
         method: 'POST',
@@ -86,6 +93,7 @@ export function createDraft(api: Api, updates?: Updates) {
       // Another photo may have been shared meanwhile: it stays.
       if (draft.value === file) {
         draft.value = null
+        caption.value = ''
         release()
       }
       return photo
@@ -102,5 +110,5 @@ export function createDraft(api: Api, updates?: Updates) {
     }
   }
 
-  return { draft, problem, blocked, sending, pick, pickCancelled, set, block, clear, send }
+  return { draft, caption, problem, blocked, sending, pick, pickCancelled, set, block, clear, send }
 }

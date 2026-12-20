@@ -13,20 +13,52 @@ test.group('App API', (group) => {
   test('gives no photo when there is none', async ({ client }) => {
     const response = await client.get('/api/photo')
     response.assertStatus(200)
-    response.assertBody({ photo: null })
+    response.assertBody({ photo: null, tablet: { seenAt: null, online: false, shown: false } })
   })
 
   test('gives the latest photo', async ({ client }) => {
-    await photoStore.save(await jpeg(40, 30), new Date('2026-11-26T10:00:00Z'))
-    await photoStore.save(await jpeg(40, 30), new Date('2026-11-27T13:32:00Z'))
+    await photoStore.save(await jpeg(40, 30), null, new Date('2026-11-26T10:00:00Z'))
+    await photoStore.save(await jpeg(40, 30), null, new Date('2026-11-27T13:32:00Z'))
     const response = await client.get('/api/photo')
-    response.assertBody({
+    response.assertBodyContains({
       photo: {
         name: '2026-11-27T13-32-00Z.jpg',
         url: '/photos/2026-11-27T13-32-00Z.jpg',
         takenAt: '2026-11-27T13:32:00.000Z',
+        caption: null,
       },
     })
+  })
+
+  test('stores the caption sent with the photo', async ({ client }) => {
+    const response = await client
+      .post('/api/photos')
+      .file('photo', await jpeg(40, 30), { filename: 'a.jpg' })
+      .field('caption', '  Au marché\navec Léa ')
+    response.assertStatus(201)
+    response.assertBodyContains({ photo: { caption: 'Au marché avec Léa' } })
+    const latest = await client.get('/api/photo')
+    latest.assertBodyContains({ photo: { caption: 'Au marché avec Léa' } })
+  })
+
+  test('tells when the tablet has loaded the latest photo', async ({ client, assert }) => {
+    await photoStore.save(await jpeg(40, 30), null, new Date(Date.now() - 60_000))
+    const before = await client.get('/api/photo')
+    before.assertBodyContains({ tablet: { seenAt: null, online: false, shown: false } })
+
+    // The app and the admin page are not the tablet.
+    await client.get('/admin')
+    const still = await client.get('/api/photo')
+    still.assertBodyContains({ tablet: { seenAt: null } })
+
+    await client.get('/')
+    const after = await client.get('/api/photo')
+    after.assertBodyContains({ tablet: { online: true, shown: true } })
+    assert.closeTo(Date.parse(after.body().tablet.seenAt), Date.now(), 5_000)
+
+    await photoStore.save(await jpeg(40, 30), null)
+    const next = await client.get('/api/photo')
+    next.assertBodyContains({ tablet: { online: true, shown: false } })
   })
 
   test('stores a photo sent by the app and returns it', async ({ client, assert }) => {

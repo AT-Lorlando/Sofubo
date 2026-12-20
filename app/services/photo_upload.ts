@@ -1,11 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { readFile } from 'node:fs/promises'
+import { cleanCaption } from '#services/caption'
 import { processImage } from '#services/image_processor'
 import { photoStore, type Photo } from '#services/photo_store'
 
 export type UploadError = 'missing' | 'too_large' | 'unreadable'
 
-/** Stores the `photo` file of the request, or says why it cannot. */
+/** Stores the `photo` file of the request and its `caption`, or says why it cannot. */
 export async function receivePhoto({
   request,
   logger,
@@ -22,7 +23,7 @@ export async function receivePhoto({
     return { error: 'unreadable' }
   }
 
-  const photo = await photoStore.save(jpeg)
+  const photo = await photoStore.save(jpeg, cleanCaption(request.input('caption')))
   logger.info({ event: 'photo.uploaded', photo: photo.name, bytes: jpeg.length }, 'photo uploaded')
   return { photo }
 }

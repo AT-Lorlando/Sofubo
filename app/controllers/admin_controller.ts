@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { photoStore } from '#services/photo_store'
 import { formatPhotoDate } from '#services/photo_date'
+import { CAPTION_MAX } from '#services/caption'
 import { receivePhoto, type UploadError } from '#services/photo_upload'
 
 const ERRORS: Record<UploadError, string> = {
@@ -17,7 +18,12 @@ export default class AdminController {
     return view.render('admin', {
       sent: sent !== undefined,
       error: Object.hasOwn(ERRORS, error ?? '') ? ERRORS[error as UploadError] : null,
-      photo: photo && { url: `/photos/${photo.name}`, date: formatPhotoDate(photo.takenAt) },
+      captionMax: CAPTION_MAX,
+      photo: photo && {
+        url: `/photos/${photo.name}`,
+        caption: photo.caption,
+        date: formatPhotoDate(photo.takenAt),
+      },
     })
   }
 
