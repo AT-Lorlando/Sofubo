@@ -54,6 +54,47 @@ test.group('Admin', (group) => {
     assert.notInclude(response.text(), 'Léa <3')
   })
 
+  test('lists every photo, the one on the tablet first', async ({ client, assert }) => {
+    await photoStore.save(await jpeg(40, 30), 'Au marché', new Date('2026-11-26T10:00:00Z'))
+    await photoStore.save(await jpeg(40, 30), null, new Date('2026-11-27T13:32:00Z'))
+    const response = await client.get('/admin')
+    const [, current, past] = response.text().split('<h2>')
+    assert.include(current, 'src="/photos/2026-11-27T13-32-00Z.jpg"')
+    assert.include(current, 'action="/admin/photos/2026-11-27T13-32-00Z.jpg/delete"')
+    assert.include(past, 'src="/photos/2026-11-26T10-00-00Z.jpg"')
+    assert.include(past, 'jeudi 26 novembre · 11 h 00')
+    assert.include(past, 'Au marché')
+    assert.include(past, 'action="/admin/photos/2026-11-26T10-00-00Z.jpg/delete"')
+  })
+
+  test('deletes a photo, which leaves the tablet too', async ({ client, assert }) => {
+    await photoStore.save(await jpeg(40, 30), null, new Date('2026-11-26T10:00:00Z'))
+    await photoStore.save(await jpeg(40, 30), 'Raté', new Date('2026-11-27T13:32:00Z'))
+    const response = await client.post('/admin/photos/2026-11-27T13-32-00Z.jpg/delete').redirects(0)
+    assertRedirect(response, '/admin?deleted=1')
+
+    const tablet = await client.get('/')
+    tablet.assertTextIncludes('src="/photos/2026-11-26T10-00-00Z.jpg"')
+    assert.notInclude(tablet.text(), 'Raté')
+    const photo = await client.get('/photos/2026-11-27T13-32-00Z.jpg')
+    photo.assertStatus(404)
+  })
+
+  test('deletes nothing for another site, a link, or a name that is not a photo', async ({
+    client,
+    assert,
+  }) => {
+    const { name } = await photoStore.save(await jpeg(40, 30), null)
+    const url = `/admin/photos/${name}/delete`
+    const foreign = await client.post(url).header('origin', 'https://evil.com').redirects(0)
+    foreign.assertStatus(403)
+    const link = await client.get(url)
+    link.assertStatus(404)
+    const other = await client.post('/admin/photos/tablet-seen/delete').redirects(0)
+    other.assertStatus(404)
+    assert.exists(await photoStore.latest())
+  })
+
   test('accepts the form of its own page', async ({ client, assert }) => {
     const response = await client
       .post('/admin/photos')
@@ -99,6 +140,8 @@ test.group('Admin', (group) => {
   test('tells the result of the upload', async ({ client, assert }) => {
     const sent = await client.get('/admin?sent=1')
     sent.assertTextIncludes('Photo envoyée')
+    const deleted = await client.get('/admin?deleted=1')
+    deleted.assertTextIncludes('Photo supprimée')
     const tooLarge = await client.get('/admin?error=too_large')
     tooLarge.assertTextIncludes('Photo trop lourde (20 Mo maximum)')
     const unreadable = await client.get('/admin?error=unreadable')

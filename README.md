@@ -6,7 +6,7 @@ vieille tablette sous WallPanel.
 
 - `/` : la page de la tablette. HTML minimal, sans JavaScript, rechargée toutes les 5 minutes.
 - `mobile/` : l'app Android qui envoie les photos (prendre, choisir, ou Partager → Sofubo).
-- `/admin` : la même chose depuis un navigateur, en secours.
+- `/admin` : la même chose depuis un navigateur, en secours, et la suppression des photos.
 - `/api/photo`, `/api/photos` : lecture de la dernière photo et de l'état de la tablette, et
   envoi, pour l'app.
 
@@ -27,7 +27,7 @@ navigateur**. L'app en déduit si la dernière photo est affichée, et signale u
 depuis plus de 12 minutes.
 
 Dans le dossier photos : `<date>.jpg`, sa légende `<date>.txt` s'il y en a une, et `tablet-seen`,
-la dernière visite de la tablette. Pour retirer une photo, supprimer son `.jpg` et son `.txt`.
+la dernière visite de la tablette. Pour retirer une photo, la supprimer depuis `/admin`.
 
 ## Accès
 

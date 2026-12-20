@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PhotoStore } from '#services/photo_store'
@@ -73,6 +73,33 @@ test.group('PhotoStore', (group) => {
       photos.map((photo) => photo.name),
       ['29', '28', '27'].map((day) => `2026-11-${day}T08-00-00Z.jpg`)
     )
+  })
+
+  test('delete() removes the photo and its caption, and nothing else', async ({ assert }) => {
+    const dir = join(root, 'photos')
+    const store = new PhotoStore(dir)
+    await store.save(Buffer.from('a'), 'Au marché', new Date('2026-11-27T08:00:00Z'))
+    await store.save(Buffer.from('b'), 'Léa', new Date('2026-11-28T08:00:00Z'))
+
+    assert.isTrue(await store.delete('2026-11-27T08-00-00Z.jpg'))
+    const left = await readdir(dir)
+    assert.sameMembers(left, ['2026-11-28T08-00-00Z.jpg', '2026-11-28T08-00-00Z.txt'])
+
+    // Already gone: nothing to complain about.
+    assert.isTrue(await store.delete('2026-11-27T08-00-00Z.jpg'))
+  })
+
+  test('delete() refuses what is not a photo', async ({ assert }) => {
+    const dir = join(root, 'photos')
+    await mkdir(dir)
+    await writeFile(join(dir, 'tablet-seen'), '{}')
+    await writeFile(join(root, 'secret.jpg'), 'x')
+    const store = new PhotoStore(dir)
+    for (const name of ['tablet-seen', '../secret.jpg', '']) {
+      assert.isFalse(await store.delete(name))
+    }
+    assert.sameMembers(await readdir(root), ['photos', 'secret.jpg'])
+    assert.sameMembers(await readdir(dir), ['tablet-seen'])
   })
 
   test('path() accepts only photo names', ({ assert }) => {

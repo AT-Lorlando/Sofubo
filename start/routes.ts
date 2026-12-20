@@ -9,6 +9,7 @@ router.get('/photos/:name', [DisplayController, 'photo'])
 
 router.get('/admin', [AdminController, 'index'])
 router.post('/admin/photos', [AdminController, 'upload'])
+router.post('/admin/photos/:name/delete', [AdminController, 'destroy'])
 
 router.get('/api/photo', [ApiController, 'latest'])
 router.post('/api/photos', [ApiController, 'upload'])
