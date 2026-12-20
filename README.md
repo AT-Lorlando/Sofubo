@@ -18,7 +18,8 @@ leurs métadonnées.
 
 - La dernière photo, presque tout le temps.
 - Un **souvenir** : une ancienne photo, chacune à son tour, pendant les 5 premières minutes de
-  chaque demi-heure. Une nouvelle photo reste seule pendant ses 2 premières heures.
+  chaque demi-heure. Une nouvelle photo reste seule pendant ses 2 premières heures, et passe
+  toujours avant un souvenir, même si la tablette était éteinte à son arrivée.
 - La **légende**, facultative (100 caractères), en grand sous la photo.
 
 Chaque chargement de `/` compte comme un signe de vie de la tablette, **aussi depuis un autre

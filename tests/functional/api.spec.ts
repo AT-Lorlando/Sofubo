@@ -46,10 +46,19 @@ test.group('App API', (group) => {
     const before = await client.get('/api/photo')
     before.assertBodyContains({ tablet: { seenAt: null, online: false, shown: false } })
 
+    // The app and the admin page are not the tablet.
+    await client.get('/admin')
+    const still = await client.get('/api/photo')
+    still.assertBodyContains({ tablet: { seenAt: null } })
+
     await client.get('/')
     const after = await client.get('/api/photo')
     after.assertBodyContains({ tablet: { online: true, shown: true } })
     assert.closeTo(Date.parse(after.body().tablet.seenAt), Date.now(), 5_000)
+
+    await photoStore.save(await jpeg(40, 30), null)
+    const next = await client.get('/api/photo')
+    next.assertBodyContains({ tablet: { online: true, shown: false } })
   })
 
   test('stores a photo sent by the app and returns it', async ({ client, assert }) => {

@@ -26,7 +26,7 @@ img{max-width:100%;border-radius:8px}
 @end
 <form method="POST" action="/admin/photos" enctype="multipart/form-data">
   <input type="file" name="photo" accept="image/*" aria-label="Photo" required>
-  <input type="text" name="caption" maxlength="{{ captionMax }}" placeholder="Légende (facultatif)" aria-label="Légende (facultatif)" autocomplete="off">
+  <input type="text" name="caption" maxlength="{{ captionMax }}" placeholder="Légende (facultative)" aria-label="Légende (facultative)" autocomplete="off">
   <button type="submit">Envoyer la photo</button>
 </form>
 

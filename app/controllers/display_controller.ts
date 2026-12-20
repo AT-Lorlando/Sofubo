@@ -9,10 +9,13 @@ export default class DisplayController {
   /** The page of the tablet: each load, from any browser, counts as a sign of life. */
   async index({ view, logger }: HttpContext) {
     const now = new Date()
-    const shown = photoToShow(await photoStore.list(), now)
+    const photos = await photoStore.list()
+    const lastVisit = await tabletLog.last()
+    const shown = photoToShow(photos, now, lastVisit?.photo ?? null)
     const photo = shown && (await photoStore.withCaption(shown.photo))
     try {
-      await tabletLog.seen(now)
+      // A memory only comes once the latest photo was displayed.
+      await tabletLog.seen(photos[0]?.name ?? null, now)
     } catch (err) {
       logger.warn({ event: 'tablet.not_recorded', err }, 'visit of the tablet not recorded')
     }

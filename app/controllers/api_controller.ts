@@ -16,7 +16,7 @@ function present(photo: Photo) {
 export default class ApiController {
   async latest() {
     const photo = await photoStore.latest()
-    return { photo: photo && present(photo), tablet: await tabletLog.state(photo?.takenAt) }
+    return { photo: photo && present(photo), tablet: await tabletLog.state(photo?.name) }
   }
 
   async upload(ctx: HttpContext) {

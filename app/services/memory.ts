@@ -9,17 +9,22 @@ const FRESH = 2 * 60 * MINUTE
 
 /**
  * What the tablet shows at `now`: the latest photo, and from time to time a past one, each in its
- * turn. `photos` comes with the most recent first.
+ * turn. `photos` comes with the most recent first. `displayed` is the last new photo the tablet has
+ * shown: after a long absence, the one it has missed comes before any memory.
  */
-export function photoToShow<T extends { takenAt: Date }>(
+export function photoToShow<T extends { name: string; takenAt: Date }>(
   photos: T[],
-  now: Date
+  now: Date,
+  displayed: string | null
 ): { photo: T; memory: boolean } | null {
   const [latest, ...past] = photos
   if (!latest) return null
 
   const time = now.getTime()
   const fresh = time - latest.takenAt.getTime() < FRESH
-  if (fresh || !past.length || time % CYCLE >= MEMORY) return { photo: latest, memory: false }
+  const missed = displayed !== latest.name
+  if (fresh || missed || !past.length || time % CYCLE >= MEMORY) {
+    return { photo: latest, memory: false }
+  }
   return { photo: past[Math.floor(time / CYCLE) % past.length], memory: true }
 }

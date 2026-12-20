@@ -55,14 +55,25 @@ test.group('Display page', (group) => {
     const response = await client.get('/')
     response.assertTextIncludes('Léa &lt;3 &amp; moi')
     assert.notInclude(response.text(), 'Léa <3')
+    response.assertTextIncludes('<body class="captioned ">')
+  })
+
+  test('makes room for a long caption', async ({ client }) => {
+    await addPhoto('2026-11-27T13:32:00Z', 'a'.repeat(46))
+    const response = await client.get('/')
+    response.assertTextIncludes('<body class="captioned long">')
   })
 
   test('shows a past photo from time to time, announced as a memory', async ({ client }) => {
     await addPhoto('2026-11-26T10:00:00Z', 'Au marché')
     await addPhoto('2026-11-27T13:32:00Z', 'Aujourd’hui')
     freezeAt('2026-11-27T16:01:00Z')
+    // Back after a long absence: the photo it has never shown comes first.
+    const first = await client.get('/')
+    first.assertTextIncludes('src="/photos/2026-11-27T13-32-00Z.jpg"')
+
     const response = await client.get('/')
-    response.assertTextIncludes('Souvenir · jeudi 26 novembre')
+    response.assertTextIncludes('<div class="date">Souvenir · jeudi 26 novembre</div>')
     response.assertTextIncludes('Au marché')
     response.assertTextIncludes('src="/photos/2026-11-26T10-00-00Z.jpg"')
     response.assertTextIncludes('http-equiv="refresh" content="300"')
