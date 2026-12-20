@@ -5,6 +5,7 @@ const stored: Photo = {
   name: '2026-12-19T10-00-00Z.jpg',
   url: '/photos/2026-12-19T10-00-00Z.jpg',
   takenAt: '2026-12-19T10:00:00.000Z',
+  caption: null,
 }
 const file = (name = 'a.jpg', bytes = 10) => new File([new Uint8Array(bytes)], name)
 
@@ -12,15 +13,25 @@ const file = (name = 'a.jpg', bytes = 10) => new File([new Uint8Array(bytes)], n
 function backend() {
   let settle!: { ok: () => void; fail: (error: unknown) => void }
   const uploaded: string[] = []
+  const captions: unknown[] = []
   const api = vi.fn((path: string, options?: { body?: unknown }) => {
     if (path !== '/api/photos') return Promise.resolve({ photo: null })
-    uploaded.push(((options!.body as FormData).get('photo') as File).name)
+    const body = options!.body as FormData
+    uploaded.push((body.get('photo') as File).name)
+    captions.push(body.get('caption'))
     return new Promise((resolve, reject) => {
       settle = { ok: () => resolve({ photo: stored }), fail: reject }
     })
   })
   const draft = createDraft(api as never)
-  return { draft, api, uploaded, ok: () => settle.ok(), fail: (e: unknown) => settle.fail(e) }
+  return {
+    draft,
+    api,
+    uploaded,
+    captions,
+    ok: () => settle.ok(),
+    fail: (e: unknown) => settle.fail(e),
+  }
 }
 
 describe('createDraft', () => {
@@ -34,6 +45,44 @@ describe('createDraft', () => {
     expect(await done).toEqual(stored)
     expect(draft.draft.value).toBeNull()
     expect(draft.sending.value).toBe(false)
+  })
+
+  it('sends the caption, then forgets it', async () => {
+    const { draft, captions, ok } = backend()
+    draft.set(file())
+    draft.caption.value = 'Au marché'
+    const done = draft.send()
+    await vi.waitFor(() => expect(captions).toEqual(['Au marché']))
+    ok()
+    await done
+    expect(draft.caption.value).toBe('')
+  })
+
+  it('keeps the caption when the upload fails', async () => {
+    const { draft, captions, fail } = backend()
+    draft.set(file())
+    draft.caption.value = 'Au marché'
+    const done = draft.send()
+    await vi.waitFor(() => expect(captions).toHaveLength(1))
+    fail({ statusCode: 500 })
+    await done
+    expect(draft.caption.value).toBe('Au marché')
+  })
+
+  it('never gives the caption of a photo to another one', async () => {
+    const { draft, captions, ok } = backend()
+    draft.set(file('first.jpg'))
+    draft.caption.value = 'First'
+    const done = draft.send()
+    draft.set(file('second.jpg'))
+    expect(draft.caption.value).toBe('')
+    draft.caption.value = 'Second'
+    await vi.waitFor(() => expect(captions).toEqual(['First']))
+    ok()
+    await done
+    expect(draft.caption.value).toBe('Second')
+    draft.clear()
+    expect(draft.caption.value).toBe('')
   })
 
   it('keeps the photo when the upload fails, ready to be sent again', async () => {

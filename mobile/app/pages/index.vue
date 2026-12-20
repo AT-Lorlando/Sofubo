@@ -1,25 +1,56 @@
 <script setup lang="ts">
+import { Input } from '#kaji/components/ui/input'
+import { Label } from '#kaji/components/ui/label'
 import { formatDateTime } from '#kaji/lib/format'
 import { apiUrl } from '~/lib/api'
 import type { Photo } from '~/lib/draft'
 import { loadProblem } from '~/lib/photo'
+import { tabletStatus, type Tablet } from '~/lib/tablet'
 
 const api = useApi()
 const toast = useToast()
 const { apiBase } = useRuntimeConfig().public
-const { draft, problem, blocked, sending, pick, pickCancelled, set, block, clear, send } =
+const { draft, caption, problem, blocked, sending, pick, pickCancelled, set, block, clear, send } =
   useDraft()
 
-const { data, status, error, refresh } = useAsyncData('photo', () =>
-  api<{ photo: Photo | null }>('/api/photo', { timeout: 8_000, retry: 0 })
-)
+const load = () =>
+  api<{ photo: Photo | null; tablet?: Tablet }>('/api/photo', { timeout: 8_000, retry: 0 })
+const { data, status, error, refresh } = useAsyncData('photo', load)
 const latest = computed(() => data.value?.photo ?? null)
+const tablet = computed(() => tabletStatus(data.value?.tablet))
 const zone = computed(() => {
   if (status.value === 'pending' || status.value === 'idle') {
     return data.value ? 'refreshing' : 'loading'
   }
   if (status.value === 'error') return 'error'
   return latest.value ? 'idle' : 'empty'
+})
+
+const TABLET_LEVELS = {
+  ok: { icon: 'lucide:check', class: 'text-success' },
+  waiting: { icon: 'lucide:clock', class: '' },
+  lost: { icon: 'lucide:triangle-alert', class: 'text-warning' },
+}
+
+/** The tablet comes every 5 minutes: follow it while the latest photo is on screen. */
+const FOLLOW_MS = 30_000
+let timer: ReturnType<typeof setInterval> | undefined
+async function follow() {
+  if (document.visibilityState !== 'visible' || draft.value || !data.value) return
+  try {
+    data.value = await load()
+  } catch {
+    // The photo stays on screen, without a state of the tablet that may no longer be true.
+    data.value = { photo: latest.value }
+  }
+}
+onMounted(() => {
+  document.addEventListener('visibilitychange', follow)
+  timer = setInterval(follow, FOLLOW_MS)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', follow)
+  clearInterval(timer)
 })
 
 const preview = ref<string | null>(null)
@@ -74,6 +105,19 @@ async function submit() {
         class="max-h-[60dvh] w-full rounded-lg bg-muted object-contain"
         @error="previewFailed"
       />
+      <div class="flex flex-col gap-2">
+        <Label for="caption">Caption (optional)</Label>
+        <Input
+          id="caption"
+          v-model="caption"
+          class="h-12"
+          maxlength="100"
+          autocomplete="off"
+          enterkeyhint="done"
+          :disabled="sending"
+          @keydown.enter="($event.target as HTMLInputElement).blur()"
+        />
+      </div>
       <p v-if="problem" role="alert" class="text-sm text-destructive">{{ problem }}</p>
       <div class="flex gap-2">
         <Button
@@ -109,8 +153,20 @@ async function submit() {
             alt="Latest photo sent"
             class="max-h-[60dvh] w-full rounded-lg bg-muted object-contain"
           />
-          <figcaption class="text-center text-sm text-muted-foreground">
-            Sent {{ formatDateTime(latest.takenAt) }}
+          <figcaption class="flex flex-col gap-1 text-center text-sm text-muted-foreground">
+            <span v-if="latest.caption" class="text-base text-foreground">{{
+              latest.caption
+            }}</span>
+            <span>Sent {{ formatDateTime(latest.takenAt) }}</span>
+            <span
+              v-if="tablet"
+              class="flex items-center justify-center gap-2"
+              :class="TABLET_LEVELS[tablet.level].class"
+              data-test="tablet"
+            >
+              <Icon :name="TABLET_LEVELS[tablet.level].icon" aria-hidden="true" />
+              {{ tablet.text }}
+            </span>
           </figcaption>
         </figure>
       </KajiDataState>
