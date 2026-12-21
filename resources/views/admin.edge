@@ -15,6 +15,10 @@ button{background:#222;color:#fff;border:0;border-radius:8px}
 .success{background:#e1f5e4}
 img{max-width:100%;border-radius:8px}
 .muted{color:#777}
+.photo{border-bottom:1px solid #ddd;margin-bottom:24px;overflow-wrap:break-word}
+.photo p{margin:8px 0}
+.photo img{display:block;width:100%;height:260px;object-fit:contain;background:#e8e4df}
+.delete{background:none;color:#b3261e;border:1px solid #b3261e}
 </style>
 </head>
 <body>
@@ -23,6 +27,8 @@ img{max-width:100%;border-radius:8px}
 <p class="msg error" role="alert">{{ error }}</p>
 @elseif(sent)
 <p class="msg success" role="status">Photo envoyée</p>
+@elseif(deleted)
+<p class="msg success" role="status">Photo supprimée</p>
 @end
 <form method="POST" action="/admin/photos" enctype="multipart/form-data">
   <input type="file" name="photo" accept="image/*" aria-label="Photo" required>
@@ -31,14 +37,24 @@ img{max-width:100%;border-radius:8px}
 </form>
 
 <h2>Sur la tablette</h2>
-@if(photo)
-<img src="{{ photo.url }}" alt="">
-@if(photo.caption)
-<p>{{ photo.caption }}</p>
-@end
-<p class="muted">{{ photo.date }}</p>
-@else
+@if(!photos.length)
 <p class="muted">Pas encore de photo</p>
+@end
+@each((photo, index) in photos)
+@if(index === 1)
+<h2>Anciennes photos</h2>
+<p class="muted">Chacune revient de temps en temps sur la tablette, comme souvenir.</p>
+@end
+<div class="photo">
+  <img src="{{ photo.url }}" alt="" loading="lazy">
+  @if(photo.caption)
+  <p>{{ photo.caption }}</p>
+  @end
+  <p class="muted">{{ photo.date }}</p>
+  <form method="POST" action="{{ photo.deleteUrl }}" onsubmit="return confirm('Supprimer cette photo ? Elle sera perdue.')">
+    <button type="submit" class="delete" aria-label="Supprimer la photo du {{ photo.date }}">Supprimer</button>
+  </form>
+</div>
 @end
 </body>
 </html>

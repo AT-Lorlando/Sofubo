@@ -57,6 +57,15 @@ export class PhotoStore {
     return latest ? this.withCaption(latest) : null
   }
 
+  /** Deletes a photo and its caption for good; false when `name` is not a photo name. */
+  async delete(name: string): Promise<boolean> {
+    const path = this.path(name)
+    if (!path) return false
+    await rm(path, { force: true })
+    await rm(this.captionPath(name), { force: true })
+    return true
+  }
+
   /** Absolute path of a photo, or null when `name` is not a photo name. */
   path(name: string): string | null {
     return parsePhotoName(name) ? join(this.dir, name) : null
