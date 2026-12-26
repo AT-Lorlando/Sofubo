@@ -12,6 +12,7 @@ dependencies {
     implementation project(':capacitor-app')
     implementation project(':capgo-capacitor-updater')
     implementation project(':kaji-app-update')
+    implementation project(':kaji-mobile')
 
 }
 

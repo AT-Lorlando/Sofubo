@@ -1,5 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
+// Read when the Android project is synced, at build time: the repo holds no address.
+const apiBase = (process.env.NUXT_PUBLIC_API_BASE ?? '').trim().replace(/\/+$/, '')
+
 const config: CapacitorConfig = {
   // Final: an app installed under another id is another app.
   appId: 'fr.astronix.sofubo',
@@ -15,6 +18,13 @@ const config: CapacitorConfig = {
     adjustMarginsForEdgeToEdge: 'auto',
   },
   plugins: {
+    // Daily reminder through Koya's relay (kaji-mobile).
+    KajiMobile: {
+      app: 'sofubo',
+      relayUrl: (process.env.PUSH_RELAY_URL ?? '').trim().replace(/\/+$/, ''),
+      apiBase: `${apiBase}/api`,
+      accentHue: 120,
+    },
     // Updates of the interface, driven by @kaji/app-update: manual mode, nothing goes to capgo.app.
     CapacitorUpdater: {
       autoUpdate: false,

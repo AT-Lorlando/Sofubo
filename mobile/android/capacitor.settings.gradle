@@ -10,3 +10,6 @@ project(':capgo-capacitor-updater').projectDir = new File('../node_modules/.pnpm
 
 include ':kaji-app-update'
 project(':kaji-app-update').projectDir = new File('../node_modules/@kaji/app-update/android')
+
+include ':kaji-mobile'
+project(':kaji-mobile').projectDir = new File('../node_modules/@kaji/mobile/android')

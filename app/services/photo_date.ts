@@ -22,6 +22,23 @@ export function formatPhotoDate(date: Date): string {
   return `${dayFormat.format(date)} · ${hour} h ${minute}`
 }
 
+const dayKeyFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE })
+const hourFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TIME_ZONE,
+  hour: 'numeric',
+  hourCycle: 'h23',
+})
+
+/** The day in Paris, "2026-12-26". */
+export function parisDay(date: Date): string {
+  return dayKeyFormat.format(date)
+}
+
+/** The hour in Paris, 0 to 23. */
+export function parisHour(date: Date): number {
+  return Number(hourFormat.format(date))
+}
+
 const yearFormat = new Intl.DateTimeFormat('fr-FR', { timeZone: TIME_ZONE, year: 'numeric' })
 
 /** Day of a past photo: "samedi 12 décembre", with the year when it is not the current one. */

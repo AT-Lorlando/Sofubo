@@ -15,7 +15,7 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "sync": "pnpm generate && cap sync android",
-    "release:android": "pnpm generate && kaji-app-update release --name sofubo --web-dir .output/public --out \"${KOYA_APK_DIR:-.release-android}\""
+    "release:android": "pnpm generate && node scripts/google-services.mjs && kaji-app-update release --name sofubo --web-dir .output/public --out \"${KOYA_APK_DIR:-.release-android}\""
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -23,6 +23,7 @@
     "@capacitor/core": "^7.6.11",
     "@capgo/capacitor-updater": "^7.54.6",
     "@kaji/app-update": "git+ssh://git@github.com/AT-Lorlando/kaji-app-update.git#v0.1.0",
+    "@kaji/mobile": "github:AT-Lorlando/kaji-mobile#v0.4.0",
     "nuxt": "^4.7.1",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"
