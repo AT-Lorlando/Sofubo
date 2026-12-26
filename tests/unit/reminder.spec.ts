@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Reminder, reminderDue } from '#services/reminder'
@@ -84,6 +84,23 @@ test.group('Reminder', (group) => {
     const { make } = setup([{ status: 'skipped', missing: ['PUSH_URL'] }])
     assert.equal(await make().check(at('2026-12-26T17:00:00Z')), 'skipped')
     assert.equal(await make().check(at('2026-12-26T17:01:00Z')), 'sent')
+  })
+
+  test('reminds once, even when the day cannot be written down', async ({ assert }) => {
+    const { sent } = setup([])
+    const notifier = {
+      async notify(n: PushNotification) {
+        sent.push(n)
+        return { status: 'sent' as const, devices: 1 }
+      },
+    }
+    // A file where the folder should be: every write fails.
+    const blocked = join(dir, 'blocked')
+    await writeFile(blocked, '')
+    const reminder = new Reminder({ latest: async () => null }, notifier, blocked)
+    await reminder.check(at('2026-12-26T17:00:00Z'))
+    await reminder.check(at('2026-12-26T17:01:00Z'))
+    assert.lengthOf(sent, 1)
   })
 
   test('never throws', async ({ assert }) => {

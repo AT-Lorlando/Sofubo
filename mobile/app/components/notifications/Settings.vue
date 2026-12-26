@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Capacitor } from '@capacitor/core'
+import { loadProblem } from '~/lib/photo'
 import { pushStatus, testResult, type PushConfig, type PushOutcome } from '~/lib/push'
 
 // The daily reminder: whether this phone and the server are ready, and a test of the whole path.
@@ -40,17 +41,13 @@ async function send() {
     <header class="border-b px-4 py-3">
       <h2 id="notifications-title" class="text-sm font-medium">Daily reminder</h2>
     </header>
-    <div class="px-4 py-3 text-sm">
-      <KajiDataState
-        :status="zone"
-        :error="error ? 'The server did not answer.' : null"
-        @retry="refresh()"
-      >
+    <div class="flex flex-col gap-3 px-4 py-3 text-sm">
+      <p v-if="native" data-test="phone" :class="phone.ok ? '' : 'text-warning'">
+        {{ phone.text }}
+      </p>
+      <KajiDataState :status="zone" :error="error && loadProblem(error)" @retry="refresh()">
         <div v-if="data" class="flex flex-col items-start gap-3">
           <p>At {{ data.reminderAt }}, if no photo was sent that day.</p>
-          <p v-if="native" data-test="phone" :class="phone.ok ? '' : 'text-warning'">
-            {{ phone.text }}
-          </p>
           <p v-if="data.missing.length" class="text-warning">
             The server sends nothing yet: it has no {{ data.missing.join(' and no ') }}.
           </p>

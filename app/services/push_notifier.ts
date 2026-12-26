@@ -34,6 +34,8 @@ function cut(value: string, max: number): string {
  * never throws, and sends nothing while a variable is missing.
  */
 export class PushNotifier {
+  constructor(private timeoutMs = TIMEOUT_MS) {}
+
   /** Variables still to set. Read on every call so tests can toggle them. */
   missing(): string[] {
     return (['PUSH_URL', 'PUSH_TOKEN'] as const).filter((name) => !env.get(name)?.trim())
@@ -59,7 +61,7 @@ export class PushNotifier {
           url: n.url,
           tag: n.tag,
         }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(this.timeoutMs),
       })
       const answer = (await res.json().catch(() => null)) as { sent?: number; code?: string } | null
       if (!res.ok) {
@@ -75,10 +77,11 @@ export class PushNotifier {
     } catch (err) {
       // fetch hides the reason (ECONNREFUSED, a refused certificate) in the cause.
       const cause = ((err as Error)?.cause ?? err) as NodeJS.ErrnoException
-      const reason = cause?.code ?? cause?.message ?? String(cause)
+      // A timeout is a DOMException, whose `code` is a number: its name says more (TimeoutError).
+      const code = typeof cause?.code === 'string' ? cause.code : null
+      const reason = String(code ?? cause?.name ?? cause?.message ?? cause)
       logger.warn({ event: 'push.unreachable', kind, err: reason }, 'push relay unreachable')
-      // A DOMException's `code` is a number.
-      return { status: 'failed', reason: String(reason) }
+      return { status: 'failed', reason }
     }
   }
 }

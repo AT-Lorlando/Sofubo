@@ -63,13 +63,13 @@ pnpm test && pnpm lint && pnpm typecheck
 Build : `pnpm install && pnpm build`, puis `pm2 start ecosystem.config.cjs --only sofubo-backend`
 lancé depuis la racine du repo (le dossier photos est résolu depuis le répertoire courant).
 
-| Variable | Valeur |
-|---|---|
-| `NODE_ENV` | `production` |
-| `HOST`, `PORT` | adresse d'écoute (`0.0.0.0` pour le LAN et le VPN) |
-| `APP_KEY` | `node ace generate:key --show` |
-| `LOG_LEVEL` | `info` |
-| `PHOTOS_DIR` | optionnel, `storage/photos` par défaut |
+| Variable                 | Valeur                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`               | `production`                                                                                                                         |
+| `HOST`, `PORT`           | adresse d'écoute (`0.0.0.0` pour le LAN et le VPN)                                                                                   |
+| `APP_KEY`                | `node ace generate:key --show`                                                                                                       |
+| `LOG_LEVEL`              | `info`                                                                                                                               |
+| `PHOTOS_DIR`             | optionnel, `storage/photos` par défaut                                                                                               |
 | `PUSH_URL`, `PUSH_TOKEN` | relais de notifications de Koya (`http://<koya>/api/v1/push/sofubo`) et jeton de l'expéditeur `sofubo` ; vides, aucun rappel ne part |
 
 **nginx** (seulement si un nom de domaine local est utilisé) : ajouter
@@ -106,7 +106,9 @@ GOOGLE_SERVICES_JSON='<google-services.json de Firebase, projet kaji-apps>' \
 ```
 
 `GOOGLE_SERVICES_JSON` est écrit dans `android/app/google-services.json` au build et n'entre jamais
-dans le repo, qui est public. Le module privé kaji-mobile (notifications) doit être lisible par la
+dans le repo, qui est public. L'APK ne change que si sa partie native change : après un changement de
+`PUSH_RELAY_URL` ou de `GOOGLE_SERVICES_JSON`, publier avec `FORCE_APK=1` pour qu'il soit reconstruit
+et proposé aux téléphones. Le module privé kaji-mobile (notifications) doit être lisible par la
 machine qui construit, comme kaji-app-update.
 
 Il faut aussi `JAVA_HOME` (JDK 21), `ANDROID_HOME` et `KAJI_UI_PATH`. Les deux adresses sont

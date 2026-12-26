@@ -10,7 +10,9 @@ export default defineNuxtPlugin(nuxtApp => {
   if (!Capacitor.isNativePlatform()) return
   const push = usePushState()
   useNotificationOpened(useRouter())
-  nuxtApp.hook('app:mounted', async () => {
-    push.value = await startPush()
+  // Not awaited: the hooks run one after another, and a photo shared from the gallery must not
+  // wait for the permission prompt or for an unreachable relay.
+  nuxtApp.hook('app:mounted', () => {
+    void startPush().then(state => (push.value = state))
   })
 })

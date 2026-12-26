@@ -28,6 +28,8 @@ type Notifier = { notify(notification: PushNotification): Promise<PushOutcome> }
 export class Reminder {
   private path: string
   private retryAt = 0
+  /** Also kept here, so a file that cannot be written never makes it ring every minute. */
+  private sentToday: string | null = null
 
   constructor(
     private store: Store,
@@ -41,7 +43,9 @@ export class Reminder {
   async check(now: Date = new Date()): Promise<ReminderResult> {
     try {
       const latest = await this.store.latest()
-      if (!reminderDue(now, latest?.takenAt ?? null, await this.sentDay())) return 'not_due'
+      const today = parisDay(now)
+      const sentDay = this.sentToday === today ? today : await this.sentDay()
+      if (!reminderDue(now, latest?.takenAt ?? null, sentDay)) return 'not_due'
       if (now.getTime() < this.retryAt) return 'waiting'
 
       const outcome = await this.notifier.notify({
@@ -56,7 +60,8 @@ export class Reminder {
         this.retryAt = now.getTime() + RETRY_MS
         return 'failed'
       }
-      await this.record(parisDay(now))
+      this.sentToday = today
+      await this.record(today)
       return 'sent'
     } catch (err) {
       logger.warn({ event: 'reminder.failed', err }, 'daily reminder not checked')

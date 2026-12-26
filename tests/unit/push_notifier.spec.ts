@@ -34,6 +34,23 @@ test.group('PushNotifier', (group) => {
     }
   })
 
+  test('says the relay was too slow', async ({ assert }) => {
+    const { createServer } = await import('node:http')
+    const silent = createServer(() => {})
+    await new Promise<void>((ok) => silent.listen(0, '127.0.0.1', ok))
+    env.set('PUSH_URL', `http://127.0.0.1:${(silent.address() as { port: number }).port}/`)
+    env.set('PUSH_TOKEN', 'secret-token')
+    try {
+      assert.deepEqual(await new PushNotifier(50).notify(message), {
+        status: 'failed',
+        reason: 'TimeoutError',
+      })
+    } finally {
+      silent.closeAllConnections()
+      await new Promise((ok) => silent.close(ok))
+    }
+  })
+
   test('says why the relay did not take it', async ({ assert }) => {
     const relay = await fakeRelay(401, { ok: false, code: 'invalid_token' })
     env.set('PUSH_URL', relay.url)
