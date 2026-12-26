@@ -16,4 +16,8 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /** Where photos are stored (relative to the working directory, or absolute) */
   PHOTOS_DIR: Env.schema.string.optional(),
+
+  /** Koya's push relay for this app (`…/api/v1/push/sofubo`) and its sender token */
+  PUSH_URL: Env.schema.string.optional(),
+  PUSH_TOKEN: Env.schema.string.optional(),
 })

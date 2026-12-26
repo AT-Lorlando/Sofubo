@@ -70,6 +70,7 @@ lancé depuis la racine du repo (le dossier photos est résolu depuis le répert
 | `APP_KEY` | `node ace generate:key --show` |
 | `LOG_LEVEL` | `info` |
 | `PHOTOS_DIR` | optionnel, `storage/photos` par défaut |
+| `PUSH_URL`, `PUSH_TOKEN` | relais de notifications de Koya (`http://<koya>/api/v1/push/sofubo`) et jeton de l'expéditeur `sofubo` ; vides, aucun rappel ne part |
 
 **nginx** (seulement si un nom de domaine local est utilisé) : ajouter
 `client_max_body_size 25m;` sur la route, sinon les photos de téléphone sont refusées, et
@@ -80,6 +81,17 @@ Logs : JSON sur stdout (`app: "sofubo"`, `service: "backend"`), selon la convent
 **À sauvegarder** : `storage/photos/` (ou `PHOTOS_DIR`). Le dossier est hors git et
 ni le déploiement ni le build n'y touchent.
 
+## Rappel quotidien
+
+À 18 h (heure de Paris), si aucune photo n'est partie depuis minuit, le téléphone reçoit « No photo
+sent today » par le relais de notifications de Koya (Firebase). Un redémarrage du serveur ne le fait
+ni sauter ni doubler : le jour du dernier rappel est noté dans `reminder-sent`, dans le dossier
+photos. Si Koya ne répond pas, le serveur réessaie 10 minutes plus tard. Les réglages de l'app disent
+ce qui manque et envoient une notification de test.
+
+Mise en place : dans Koya, Déploiements › Notifications push, créer l'expéditeur `sofubo`, puis
+renseigner `PUSH_URL` et `PUSH_TOKEN` et redéployer.
+
 ## Publication de l'app Android
 
 Étapes Koya, avec `workingDir: mobile` :
@@ -88,8 +100,14 @@ ni le déploiement ni le build n'y touchent.
 pnpm install --frozen-lockfile
 NUXT_PUBLIC_API_BASE=http://<serveur>:<port> \
 NUXT_PUBLIC_UPDATE_MANIFEST_URL=http://<koya>/api/v1/downloads/apk/sofubo/latest \
+PUSH_RELAY_URL=http://<koya>/api/v1 \
+GOOGLE_SERVICES_JSON='<google-services.json de Firebase, projet kaji-apps>' \
   pnpm release:android
 ```
+
+`GOOGLE_SERVICES_JSON` est écrit dans `android/app/google-services.json` au build et n'entre jamais
+dans le repo, qui est public. Le module privé kaji-mobile (notifications) doit être lisible par la
+machine qui construit, comme kaji-app-update.
 
 Il faut aussi `JAVA_HOME` (JDK 21), `ANDROID_HOME` et `KAJI_UI_PATH`. Les deux adresses sont
 inscrites dans l'app au build. L'APK et l'interface vont dans `KOYA_APK_DIR` et apparaissent
