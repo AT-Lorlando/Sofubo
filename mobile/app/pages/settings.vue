@@ -16,6 +16,7 @@ const { state } = useUpdate()
       <dt class="text-muted-foreground">APK</dt>
       <dd class="text-right tabular-nums">{{ versionLabel(state.native?.versionName) }}</dd>
     </dl>
+    <NotificationsSettings />
     <UpdateSettings v-if="state.supported" />
   </div>
 </template>
